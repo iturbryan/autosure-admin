@@ -1,0 +1,1734 @@
+{
+	"info": {
+		"_postman_id": "autosure-hp-platform-collection",
+		"name": "AutoSure HP Vehicle Financing Platform",
+		"description": "Complete API collection for the AutoSure Hire Purchase Vehicle Financing System.\n\n**Base URL:** `http://localhost:8080` (API Gateway)\n\n**Authentication:** JWT Bearer tokens. Register → Login → Use `accessToken` in the Authorization header.\n\n**Workflow:**\n1. Register → Verify Phone OTP → Verify Email OTP\n2. Verify KRA PIN\n3. Upload KYC Documents\n4. Submit HP Application\n5. (System: Fraud Detection → Risk Scoring)\n6. Admin: Review → Approve/Reject\n7. Admin: Assign Vehicle\n8. Loan Created → Payment Monitoring",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{accessToken}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "accessToken",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "refreshToken",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "customerId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "applicationId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "loanId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "vehicleId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "makeId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "modelId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "dealerId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "countyId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "subCountyId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "wardId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "auctioneerId",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "🔐 Authentication",
+			"description": "User registration, login, OTP verification, and token management.",
+			"item": [
+				{
+					"name": "Register Customer",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var json = pm.response.json();",
+									"    if (json.data && json.data.access_token) {",
+									"        pm.collectionVariables.set('accessToken', json.data.access_token);",
+									"        pm.collectionVariables.set('refreshToken', json.data.refresh_token);",
+									"    }",
+									"    pm.test('Registration successful', function () {",
+									"        pm.expect(json.success).to.be.true;",
+									"    });",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"first_name\": \"John\",\n    \"middle_name\": \"Kamau\",\n    \"last_name\": \"Mwangi\",\n    \"national_id\": \"12345678\",\n    \"phone_number\": \"+254712345678\",\n    \"email\": \"john.mwangi@example.com\",\n    \"kra_pin\": \"A123456789B\",\n    \"password\": \"SecurePass@2026\",\n    \"ward_id\": \"{{wardId}}\",\n    \"address_type\": \"HOME\",\n    \"street\": \"Kenyatta Avenue\",\n    \"house_number\": \"12A\",\n    \"building_name\": \"Jubilee House\",\n    \"floor_number\": \"3\",\n    \"postal_code\": \"00100\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/register",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "register"]
+						},
+						"description": "Register a new customer account. Returns JWT tokens. Triggers Phone OTP and Email OTP via Kafka."
+					}
+				},
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var json = pm.response.json();",
+									"    if (json.data && json.data.access_token) {",
+									"        pm.collectionVariables.set('accessToken', json.data.access_token);",
+									"        pm.collectionVariables.set('refreshToken', json.data.refresh_token);",
+									"    }",
+									"    pm.test('Login successful', function () {",
+									"        pm.expect(json.success).to.be.true;",
+									"    });",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"john.mwangi@example.com\",\n    \"password\": \"SecurePass@2026\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/login",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "login"]
+						},
+						"description": "Authenticate with email and password. Returns JWT access token and refresh token."
+					}
+				},
+				{
+					"name": "Login (Admin / Dealer)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var json = pm.response.json();",
+									"    if (json.data && json.data.access_token) {",
+									"        pm.collectionVariables.set('accessToken', json.data.access_token);",
+									"        pm.collectionVariables.set('refreshToken', json.data.refresh_token);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"admin@autosure.co.ke\",\n    \"password\": \"Admin@2026!\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/login",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "login"]
+						},
+						"description": "Login as the seed admin/dealer user."
+					}
+				},
+				{
+					"name": "Refresh Token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var json = pm.response.json();",
+									"    if (json.data && json.data.access_token) {",
+									"        pm.collectionVariables.set('accessToken', json.data.access_token);",
+									"        pm.collectionVariables.set('refreshToken', json.data.refresh_token);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"refresh_token\": \"{{refreshToken}}\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/refresh",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "refresh"]
+						},
+						"description": "Refresh an expired access token using the refresh token."
+					}
+				},
+				{
+					"name": "Verify Phone OTP",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"identifier\": \"+254712345678\",\n    \"otp_code\": \"123456\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/verify-phone-otp",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "verify-phone-otp"]
+						},
+						"description": "Verify phone number using the 6-digit OTP sent via SMS. OTP expires in 5 minutes."
+					}
+				},
+				{
+					"name": "Verify Email OTP",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"identifier\": \"john.mwangi@example.com\",\n    \"otp_code\": \"654321\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/verify-email-otp",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "verify-email-otp"]
+						},
+						"description": "Verify email address using the 6-digit OTP sent via email. OTP expires in 5 minutes."
+					}
+				},
+				{
+					"name": "Resend Phone OTP",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/resend-otp/phone?phoneNumber=%2B254712345678",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "resend-otp", "phone"],
+							"query": [
+								{
+									"key": "phoneNumber",
+									"value": "%2B254712345678",
+									"description": "Phone number in +254 format (URL encoded)"
+								}
+							]
+						},
+						"description": "Resend phone OTP if the previous one expired."
+					}
+				},
+				{
+					"name": "Resend Email OTP",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/resend-otp/email?email=john.mwangi@example.com",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "resend-otp", "email"],
+							"query": [
+								{
+									"key": "email",
+									"value": "john.mwangi@example.com"
+								}
+							]
+						},
+						"description": "Resend email OTP if the previous one expired."
+					}
+				},
+				{
+					"name": "Logout",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/logout",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "logout"]
+						},
+						"description": "Logout and revoke all tokens for the authenticated user."
+					}
+				}
+			]
+		},
+		{
+			"name": "📍 Locations (Kenya)",
+			"description": "Public endpoints for Kenya administrative boundary lookups. Used in registration dropdowns.",
+			"item": [
+				{
+					"name": "Get All Counties",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var json = pm.response.json();",
+									"    if (json.data && json.data.length > 0) {",
+									"        pm.collectionVariables.set('countyId', json.data[0].id);",
+									"    }",
+									"    pm.test('Counties loaded', function () {",
+									"        pm.expect(json.data.length).to.be.greaterThan(0);",
+									"    });",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/locations/counties",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "locations", "counties"]
+						},
+						"description": "List all 47 Kenya counties. No authentication required."
+					}
+				},
+				{
+					"name": "Get Sub-Counties by County",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var json = pm.response.json();",
+									"    if (json.data && json.data.length > 0) {",
+									"        pm.collectionVariables.set('subCountyId', json.data[0].id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/locations/counties/{{countyId}}/sub-counties",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "locations", "counties", "{{countyId}}", "sub-counties"]
+						},
+						"description": "List sub-counties within a county."
+					}
+				},
+				{
+					"name": "Get Wards by Sub-County",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var json = pm.response.json();",
+									"    if (json.data && json.data.length > 0) {",
+									"        pm.collectionVariables.set('wardId', json.data[0].id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/locations/sub-counties/{{subCountyId}}/wards",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "locations", "sub-counties", "{{subCountyId}}", "wards"]
+						},
+						"description": "List wards within a sub-county."
+					}
+				}
+			]
+		},
+		{
+			"name": "👤 Customer Profile",
+			"description": "Customer profile management.",
+			"item": [
+				{
+					"name": "Get My Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var json = pm.response.json();",
+									"    if (json.data && json.data.id) {",
+									"        pm.collectionVariables.set('customerId', json.data.id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/customers/me",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "customers", "me"]
+						},
+						"description": "Get the authenticated customer's profile."
+					}
+				},
+				{
+					"name": "Get Customer by ID (Admin)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/customers/{{customerId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "customers", "{{customerId}}"]
+						},
+						"description": "Get a customer's profile by ID. Requires ADMIN, DEALER_AGENT, or RISK_OFFICER role."
+					}
+				},
+				{
+					"name": "List All Customers (Admin)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/customers?page=0&size=20",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "customers"],
+							"query": [
+								{ "key": "page", "value": "0" },
+								{ "key": "size", "value": "20" }
+							]
+						},
+						"description": "List all customers with pagination. Requires ADMIN, DEALER_AGENT, or RISK_OFFICER role."
+					}
+				}
+			]
+		},
+		{
+			"name": "✅ KRA Verification",
+			"description": "KRA PIN verification service.",
+			"item": [
+				{
+					"name": "Verify KRA PIN",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"id_number\": \"12345678\",\n    \"kra_pin\": \"A123456789B\",\n    \"name\": \"John Kamau Mwangi\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/verification/kra",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "verification", "kra"]
+						},
+						"description": "Verify a customer's KRA PIN against their National ID and name."
+					}
+				}
+			]
+		},
+		{
+			"name": "📄 KYC Documents",
+			"description": "KYC document upload and verification status.",
+			"item": [
+				{
+					"name": "Upload ID Front",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+								"key": "document_type",
+								"value": "ID_FRONT",
+								"type": "text"
+							},
+							{
+								"key": "file",
+								"type": "file",
+								"src": "",
+								"description": "Select the front image of the National ID card"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/kyc/upload",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "kyc", "upload"]
+						},
+						"description": "Upload the front of the National ID card."
+					}
+				},
+				{
+					"name": "Upload ID Back",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+"key": "document_type",
+								"value": "ID_BACK",
+									"type": "text"
+								},
+								{
+									"key": "file",
+									"type": "file",
+									"src": ""
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/kyc/upload",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "kyc", "upload"]
+						},
+						"description": "Upload the back of the National ID card."
+					}
+				},
+				{
+					"name": "Upload KRA Certificate",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+"key": "document_type",
+								"value": "KRA_CERTIFICATE",
+									"type": "text"
+								},
+								{
+									"key": "file",
+									"type": "file",
+									"src": ""
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/kyc/upload",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "kyc", "upload"]
+						},
+						"description": "Upload the KRA PIN certificate."
+					}
+				},
+				{
+					"name": "Upload Passport Photo",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+"key": "document_type",
+								"value": "PASSPORT_PHOTO",
+									"type": "text"
+								},
+								{
+									"key": "file",
+									"type": "file",
+									"src": ""
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/kyc/upload",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "kyc", "upload"]
+						},
+						"description": "Upload a passport-size photo."
+					}
+				},
+				{
+					"name": "Get My KYC Status",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/kyc/status",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "kyc", "status"]
+						},
+						"description": "Get KYC verification status for the authenticated user."
+					}
+				},
+				{
+					"name": "Get KYC Status by Customer (Admin)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/kyc/status/{{customerId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "kyc", "status", "{{customerId}}"]
+						},
+						"description": "Get KYC status for a specific customer. Requires admin role."
+					}
+				}
+			]
+		},
+		{
+			"name": "📋 HP Applications (Customer)",
+			"description": "Hire Purchase application endpoints for customers.",
+			"item": [
+				{
+					"name": "Submit HP Application",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var json = pm.response.json();",
+									"    if (json.data && json.data.id) {",
+									"        pm.collectionVariables.set('applicationId', json.data.id);",
+									"    }",
+									"    pm.test('Application submitted', function () {",
+									"        pm.expect(json.success).to.be.true;",
+									"    });",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"vehicle_id\": \"{{vehicleId}}\",\n    \"vehicle_price\": 4500000.00,\n    \"deposit_amount\": 900000.00,\n    \"repayment_period_months\": 48,\n    \"employer\": \"Safaricom PLC\",\n    \"monthly_income\": 250000.00,\n    \"employment_type\": \"PERMANENT\",\n    \"device_fingerprint\": \"fp-abc123def456\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/hp/applications",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "hp", "applications"]
+						},
+						"description": "Submit a new Hire Purchase financing application. Triggers Kafka event: `hp.application.created` which initiates fraud detection, KRA validation, KYC verification, and risk scoring."
+					}
+				},
+				{
+					"name": "Get My Applications",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/hp/applications",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "hp", "applications"]
+						},
+						"description": "Get all HP applications for the authenticated customer."
+					}
+				},
+				{
+					"name": "Get Application by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/hp/applications/{{applicationId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "hp", "applications", "{{applicationId}}"]
+						},
+						"description": "Get a specific HP application by its ID."
+					}
+				}
+			]
+		},
+		{
+			"name": "🏢 HP Applications (Admin/Dealer)",
+			"description": "Application review and decision endpoints for dealers, risk officers, and admins.",
+			"item": [
+				{
+					"name": "List All Applications",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/applications?page=0&size=20",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "applications"],
+							"query": [
+								{ "key": "page", "value": "0" },
+								{ "key": "size", "value": "20" }
+							]
+						},
+						"description": "List all applications with pagination. Requires ADMIN, DEALER_AGENT, or RISK_OFFICER role."
+					}
+				},
+				{
+					"name": "List Applications by Status",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/applications?page=0&size=20&status=PENDING_REVIEW",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "applications"],
+							"query": [
+								{ "key": "page", "value": "0" },
+								{ "key": "size", "value": "20" },
+								{ "key": "status", "value": "PENDING_REVIEW", "description": "SUBMITTED, PENDING_REVIEW, APPROVED, REJECTED, ADDITIONAL_DOCS_REQUIRED" }
+							]
+						},
+						"description": "Filter applications by status."
+					}
+				},
+				{
+					"name": "Approve Application",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"decision\": \"APPROVE\",\n    \"reason\": \"All verification checks passed. Risk score within acceptable range.\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/applications/{{applicationId}}/decision",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "applications", "{{applicationId}}", "decision"]
+						},
+						"description": "Approve an HP application."
+					}
+				},
+				{
+					"name": "Reject Application",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"decision\": \"REJECT\",\n    \"reason\": \"Insufficient income for the requested loan amount. Monthly installment exceeds 40% of income.\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/applications/{{applicationId}}/decision",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "applications", "{{applicationId}}", "decision"]
+						},
+						"description": "Reject an HP application."
+					}
+				},
+				{
+					"name": "Request Additional Documents",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"decision\": \"REQUEST_DOCS\",\n    \"reason\": \"Please provide recent 3-month bank statements and a copy of your employment contract.\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/applications/{{applicationId}}/decision",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "applications", "{{applicationId}}", "decision"]
+						},
+						"description": "Request additional documents from the customer."
+					}
+				}
+			]
+		},
+		{
+			"name": "🛡️ Fraud Detection",
+			"description": "Fraud check results. Fraud detection runs automatically via Kafka events.",
+			"item": [
+				{
+					"name": "Get Fraud Checks for Application",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/fraud/checks/{{applicationId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "fraud", "checks", "{{applicationId}}"]
+						},
+						"description": "Get all fraud detection results for an application. Requires ADMIN or RISK_OFFICER role."
+					}
+				}
+			]
+		},
+		{
+			"name": "📊 Risk Engine",
+			"description": "Risk assessment results. Risk scoring runs automatically via Kafka events.",
+			"item": [
+				{
+					"name": "Get Risk Assessment for Application",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/risk/{{applicationId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "risk", "{{applicationId}}"]
+						},
+						"description": "Get the risk assessment (score, decision, breakdown) for an application. Requires ADMIN, RISK_OFFICER, or DEALER_AGENT role.\n\nDecision thresholds:\n- Score >= 80 → AUTO_APPROVE\n- Score 60-79 → MANUAL_REVIEW\n- Score < 60 → AUTO_REJECT"
+					}
+				}
+			]
+		},
+		{
+			"name": "🚗 Vehicle Management",
+			"description": "Vehicle inventory management, CRUD operations, bulk import, and assignment.",
+			"item": [
+				{
+					"name": "List All Vehicles",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/vehicles?page=0&size=20&sortBy=createdAt&sortDir=DESC",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "vehicles"],
+							"query": [
+								{ "key": "page", "value": "0" },
+								{ "key": "size", "value": "20" },
+								{ "key": "sortBy", "value": "createdAt" },
+								{ "key": "sortDir", "value": "DESC" }
+							]
+						},
+						"description": "List all vehicles with pagination. Requires ADMIN or DEALER_AGENT role."
+					}
+				},
+				{
+					"name": "List Available Vehicles",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/vehicles/available",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "vehicles", "available"]
+						},
+						"description": "List all available (unassigned) vehicles. Requires ADMIN or DEALER_AGENT role."
+					}
+				},
+				{
+					"name": "Get Vehicle by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/vehicles/{{vehicleId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "vehicles", "{{vehicleId}}"]
+						},
+						"description": "Get vehicle details by ID."
+					}
+				},
+				{
+					"name": "Get Vehicles by Dealer",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/vehicles/dealer/{{dealerId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "vehicles", "dealer", "{{dealerId}}"]
+						},
+						"description": "List all vehicles belonging to a specific dealer."
+					}
+				},
+				{
+					"name": "List Vehicle Makes",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var json = pm.response.json();",
+									"    if (json.data && json.data.length > 0) {",
+									"        pm.collectionVariables.set('makeId', json.data[0].id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/vehicles/makes",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "vehicles", "makes"]
+						},
+						"description": "List all active vehicle makes (Toyota, Nissan, Honda, etc.)."
+					}
+				},
+				{
+					"name": "List Models by Make",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var json = pm.response.json();",
+									"    if (json.data && json.data.length > 0) {",
+									"        pm.collectionVariables.set('modelId', json.data[0].id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/vehicles/makes/{{makeId}}/models",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "vehicles", "makes", "{{makeId}}", "models"]
+						},
+						"description": "List all active models for a specific vehicle make."
+					}
+				},
+				{
+					"name": "List Colors",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/vehicles/colors",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "vehicles", "colors"]
+						},
+						"description": "List all available vehicle color options."
+					}
+				},
+				{
+					"name": "List Conditions",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/vehicles/conditions",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "vehicles", "conditions"]
+						},
+						"description": "List all vehicle condition options (NEW, FOREIGN_USED, LOCAL_USED)."
+					}
+				},
+				{
+					"name": "List Body Types",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/vehicles/body-types",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "vehicles", "body-types"]
+						},
+						"description": "List all body type options (SEDAN, SUV, HATCHBACK, etc.)."
+					}
+				},
+				{
+					"name": "List Fuel Types",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/vehicles/fuel-types",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "vehicles", "fuel-types"]
+						},
+						"description": "List all fuel type options (PETROL, DIESEL, HYBRID, ELECTRIC, etc.)."
+					}
+				},
+				{
+					"name": "Add Vehicle",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var json = pm.response.json();",
+									"    if (json.data && json.data.id) {",
+									"        pm.collectionVariables.set('vehicleId', json.data.id);",
+									"    }",
+									"    pm.test('Vehicle created', function () {",
+									"        pm.expect(json.success).to.be.true;",
+									"    });",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"registration_number\": \"KDA 456B\",\n    \"vin_number\": \"JTDKN3DU5A0654321\",\n    \"engine_number\": \"ENG-456789-ABC\",\n    \"make_id\": \"{{makeId}}\",\n    \"model_id\": \"{{modelId}}\",\n    \"year\": 2024,\n    \"color\": \"WHITE\",\n    \"mileage\": 15000,\n    \"condition\": \"FOREIGN_USED\",\n    \"market_value\": 3500000.00,\n    \"gps_tracker_id\": \"GPS-TRK-002\",\n    \"dealer_id\": null\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/vehicles",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "vehicles"]
+						},
+						"description": "Add a new vehicle to inventory. Requires ADMIN or DEALER_AGENT role."
+					}
+				},
+				{
+					"name": "Update Vehicle",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"registration_number\": \"KDA 456B\",\n    \"vin_number\": \"JTDKN3DU5A0654321\",\n    \"engine_number\": \"ENG-456789-ABC\",\n    \"make_id\": \"{{makeId}}\",\n    \"model_id\": \"{{modelId}}\",\n    \"year\": 2024,\n    \"color\": \"SILVER\",\n    \"mileage\": 16500,\n    \"condition\": \"FOREIGN_USED\",\n    \"market_value\": 3400000.00,\n    \"gps_tracker_id\": \"GPS-TRK-002\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/vehicles/{{vehicleId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "vehicles", "{{vehicleId}}"]
+						},
+						"description": "Update an existing vehicle. Requires ADMIN or DEALER_AGENT role."
+					}
+				},
+				{
+					"name": "Delete Vehicle",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/vehicles/{{vehicleId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "vehicles", "{{vehicleId}}"]
+						},
+						"description": "Delete a vehicle (only if not assigned). Requires ADMIN role."
+					}
+				},
+				{
+					"name": "Import Vehicles (Bulk)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"vehicles\": [\n        {\n            \"registration_number\": \"KDB 001A\",\n            \"vin_number\": \"JTDKN3DU5A0000001\",\n            \"engine_number\": \"ENG-000001-AAA\",\n            \"make_id\": \"{{makeId}}\",\n            \"model_id\": \"{{modelId}}\",\n            \"year\": 2023,\n            \"color\": \"BLACK\",\n            \"mileage\": 25000,\n            \"condition\": \"FOREIGN_USED\",\n            \"market_value\": 3200000.00\n        },\n        {\n            \"registration_number\": \"KDB 002B\",\n            \"vin_number\": \"JTDKN3DU5A0000002\",\n            \"engine_number\": \"ENG-000002-BBB\",\n            \"make_id\": \"{{makeId}}\",\n            \"model_id\": \"{{modelId}}\",\n            \"year\": 2024,\n            \"color\": \"SILVER\",\n            \"mileage\": 5000,\n            \"condition\": \"NEW\",\n            \"market_value\": 4500000.00\n        },\n        {\n            \"registration_number\": \"KDB 003C\",\n            \"vin_number\": \"JTDKN3DU5A0000003\",\n            \"engine_number\": \"ENG-000003-CCC\",\n            \"make_id\": \"{{makeId}}\",\n            \"model_id\": \"{{modelId}}\",\n            \"year\": 2022,\n            \"color\": \"RED\",\n            \"mileage\": 45000,\n            \"condition\": \"LOCAL_USED\",\n            \"market_value\": 2800000.00\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/vehicles/import",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "vehicles", "import"]
+						},
+						"description": "Import multiple vehicles in bulk. Returns success/failure count and error details. Requires ADMIN role."
+					}
+				},
+				{
+					"name": "Assign Vehicle to Application",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var json = pm.response.json();",
+									"    if (json.data && json.data.id) {",
+									"        pm.collectionVariables.set('vehicleId', json.data.id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"application_id\": \"{{applicationId}}\",\n    \"customer_id\": \"{{customerId}}\",\n    \"registration_number\": \"KDA 123A\",\n    \"vin_number\": \"JTDKN3DU5A0123456\",\n    \"gps_tracker_id\": \"GPS-TRK-001\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/vehicles/assign",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "vehicles", "assign"]
+						},
+						"description": "Assign a vehicle to an approved HP application. Requires ADMIN or DEALER_AGENT role."
+					}
+				}
+			]
+		},
+		{
+			"name": "💰 Loans & Payments",
+			"description": "Loan management and payment tracking.",
+			"item": [
+				{
+					"name": "Get My Loans",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var json = pm.response.json();",
+									"    if (json.data && json.data.length > 0) {",
+									"        pm.collectionVariables.set('loanId', json.data[0].id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/loans/my",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "loans", "my"]
+						},
+						"description": "Get all loans for the authenticated customer."
+					}
+				},
+				{
+					"name": "Get Loans by Customer ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/loans/{{customerId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "loans", "{{customerId}}"]
+						},
+						"description": "Get all loans for a specific customer."
+					}
+				},
+				{
+					"name": "Get Loan Detail",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/loans/detail/{{loanId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "loans", "detail", "{{loanId}}"]
+						},
+						"description": "Get full loan details including amount, interest rate, monthly installment, and dates."
+					}
+				},
+				{
+					"name": "Get Loan Payments",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/loans/{{loanId}}/payments",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "loans", "{{loanId}}", "payments"]
+						},
+						"description": "Get the payment schedule and history for a loan."
+					}
+				}
+			]
+		},
+		{
+			"name": "🔔 Notifications",
+			"description": "Notification history and FCM device token management.",
+			"item": [
+				{
+					"name": "Get My Notifications",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/notifications",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "notifications"]
+						},
+						"description": "Get notification history for the authenticated user (SMS, Email, Push)."
+					}
+				},
+				{
+					"name": "Register FCM Device Token",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"fcm_token\": \"dGhpc0lzQUZha2VGQ01Ub2tlbkZvclRlc3Rpbmc6QVBBOTFiR...\",\n    \"device_type\": \"ANDROID\",\n    \"device_id\": \"device-abc-123\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/notifications/devices",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "notifications", "devices"]
+						},
+						"description": "Register a Firebase Cloud Messaging device token for push notifications."
+					}
+				},
+				{
+					"name": "Unregister FCM Device Token",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/notifications/devices/dGhpc0lzQUZha2VGQ01Ub2tlbkZvclRlc3Rpbmc6QVBBOTFiR...",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "notifications", "devices", "dGhpc0lzQUZha2VGQ01Ub2tlbkZvclRlc3Rpbmc6QVBBOTFiR..."]
+						},
+						"description": "Unregister (deactivate) an FCM device token."
+					}
+				}
+			]
+		},
+		{
+			"name": "📜 Audit Logs",
+			"description": "Audit trail for all system actions. Requires ADMIN role.",
+			"item": [
+				{
+					"name": "Get All Audit Logs",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/audit?page=0&size=50",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "audit"],
+							"query": [
+								{ "key": "page", "value": "0" },
+								{ "key": "size", "value": "50" }
+							]
+						},
+						"description": "Get all audit logs with pagination. Requires ADMIN role."
+					}
+				},
+				{
+					"name": "Get Audit Logs by Event Type",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/audit?page=0&size=50&eventType=USER_REGISTERED",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "audit"],
+							"query": [
+								{ "key": "page", "value": "0" },
+								{ "key": "size", "value": "50" },
+								{ "key": "eventType", "value": "USER_REGISTERED", "description": "e.g. USER_REGISTERED, APPLICATION_SUBMITTED, LOAN_CREATED, KYC_UPLOADED" }
+							]
+						},
+						"description": "Filter audit logs by event type."
+					}
+				},
+				{
+					"name": "Get Audit Logs by Actor",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/audit?page=0&size=50&actorId={{customerId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "audit"],
+							"query": [
+								{ "key": "page", "value": "0" },
+								{ "key": "size", "value": "50" },
+								{ "key": "actorId", "value": "{{customerId}}" }
+							]
+						},
+						"description": "Filter audit logs by the user who performed the action."
+					}
+				}
+			]
+		},
+		{
+			"name": "❤️ Health Checks",
+			"description": "Service health and actuator endpoints.",
+			"item": [
+				{
+					"name": "API Gateway Health",
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8080/actuator/health",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8080",
+							"path": ["actuator", "health"]
+						}
+					}
+				},
+				{
+					"name": "Config Server Health",
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Basic Y29uZmlndXNlcjpjb25maWdzZWNyZXQ=",
+								"description": "Base64(configuser:configsecret)"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:8888/actuator/health",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8888",
+							"path": ["actuator", "health"]
+						}
+					}
+				},
+				{
+					"name": "Auth Service Health",
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8081/actuator/health",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8081",
+							"path": ["actuator", "health"]
+						}
+					}
+				},
+				{
+					"name": "Customer Service Health",
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8082/actuator/health",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8082",
+							"path": ["actuator", "health"]
+						}
+					}
+				},
+				{
+					"name": "Verification Service Health",
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8083/actuator/health",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8083",
+							"path": ["actuator", "health"]
+						}
+					}
+				},
+				{
+					"name": "KYC Service Health",
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8084/actuator/health",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8084",
+							"path": ["actuator", "health"]
+						}
+					}
+				},
+				{
+					"name": "Application Service Health",
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8085/actuator/health",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8085",
+							"path": ["actuator", "health"]
+						}
+					}
+				},
+				{
+					"name": "Fraud Detection Service Health",
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8086/actuator/health",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8086",
+							"path": ["actuator", "health"]
+						}
+					}
+				},
+				{
+					"name": "Risk Engine Service Health",
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8087/actuator/health",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8087",
+							"path": ["actuator", "health"]
+						}
+					}
+				},
+				{
+					"name": "Loan Service Health",
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8088/actuator/health",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8088",
+							"path": ["actuator", "health"]
+						}
+					}
+				},
+				{
+					"name": "Vehicle Service Health",
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8089/actuator/health",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8089",
+							"path": ["actuator", "health"]
+						}
+					}
+				},
+				{
+					"name": "Notification Service Health",
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8090/actuator/health",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8090",
+							"path": ["actuator", "health"]
+						}
+					}
+				},
+				{
+					"name": "Audit Service Health",
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8091/actuator/health",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8091",
+							"path": ["actuator", "health"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "🔨 Auctioneers",
+			"description": "Auctioneer management. Creating an auctioneer automatically creates a User with role AUCTIONEER. Requires ADMIN role for write operations.",
+			"item": [
+				{
+					"name": "Create Auctioneer",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"firstName\": \"James\",\n    \"lastName\": \"Mwangi\",\n    \"email\": \"james.mwangi@auctioneers.co.ke\",\n    \"phoneNumber\": \"+254722000111\",\n    \"companyName\": \"Mwangi & Associates Auctioneers\",\n    \"licenseNumber\": \"AUC-2026-001\",\n    \"address\": \"Moi Avenue, Nairobi\",\n    \"password\": \"Auctioneer@2026\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/auctioneers",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "auctioneers"]
+						},
+						"description": "Create a new auctioneer. A corresponding user account with role AUCTIONEER is created automatically. If password is omitted, a default temporary password is used."
+					}
+				},
+				{
+					"name": "Update Auctioneer",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"firstName\": \"James\",\n    \"lastName\": \"Mwangi\",\n    \"email\": \"james.mwangi@auctioneers.co.ke\",\n    \"phoneNumber\": \"+254722000222\",\n    \"companyName\": \"Mwangi & Associates Auctioneers Ltd\",\n    \"licenseNumber\": \"AUC-2026-001\",\n    \"address\": \"Kimathi Street, Nairobi\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/auctioneers/{{auctioneerId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "auctioneers", "{{auctioneerId}}"]
+						},
+						"description": "Update an existing auctioneer's details."
+					}
+				},
+				{
+					"name": "Get Auctioneer by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/auctioneers/{{auctioneerId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "auctioneers", "{{auctioneerId}}"]
+						},
+						"description": "Get auctioneer details by ID. Response includes linked user account details."
+					}
+				},
+				{
+					"name": "List Active Auctioneers",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/auctioneers/active",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "auctioneers", "active"]
+						},
+						"description": "List all active auctioneers sorted by last name."
+					}
+				},
+				{
+					"name": "List All Auctioneers (Paginated)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/auctioneers?page=0&size=20",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "auctioneers"],
+							"query": [
+								{ "key": "page", "value": "0" },
+								{ "key": "size", "value": "20" }
+							]
+						},
+						"description": "List all auctioneers with pagination. Requires ADMIN role."
+					}
+				},
+				{
+					"name": "Toggle Auctioneer Active Status",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/auctioneers/{{auctioneerId}}/toggle-active",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "auctioneers", "{{auctioneerId}}", "toggle-active"]
+						},
+						"description": "Toggle an auctioneer's active/inactive status."
+					}
+				},
+				{
+					"name": "Delete Auctioneer",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/auctioneers/{{auctioneerId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "auctioneers", "{{auctioneerId}}"]
+						},
+						"description": "Delete an auctioneer. Requires ADMIN role."
+					}
+				}
+			]
+		}
+	]
+}
